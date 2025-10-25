@@ -1,0 +1,2657 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تتبع ساعات العمل</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- مكتبة jsPDF لتصدير PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    /* جميع أنماط CSS السابقة تبقى كما هي بدون تغيير */
+    :root {
+      --bg: #f9fafb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --primary: #2563eb;
+      --accent: #10b981;
+      --border: #e5e7eb;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --primary: #3b82f6;
+      --accent: #22c55e;
+      --border: #334155;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+
+    [data-theme="vivid"] {
+      --bg: #fff7ed;
+      --card: #fef3c7;
+      --text: #111827;
+      --primary: #f97316;
+      --accent: #84cc16;
+      --border: #fbbf24;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+
+    [data-theme="calm"] {
+      --bg: #f0f9ff;
+      --card: #e0f2fe;
+      --text: #0c4a6e;
+      --primary: #0369a1;
+      --accent: #0d9488;
+      --border: #7dd3fc;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+
+    [data-theme="minty"] {
+      --bg: #f0fdfa;
+      --card: #ccfbf1;
+      --text: #134e4a;
+      --primary: #0d9488;
+      --accent: #10b981;
+      --border: #5eead4;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+
+    [data-theme="pink"] {
+      --bg: #fdf2f8;
+      --card: #fce7f3;
+      --text: #831843;
+      --primary: #db2777;
+      --accent: #ec4899;
+      --border: #f9a8d4;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .mobile-menu {
+      display: none;
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    nav {
+      display: flex;
+      gap: 1rem;
+    }
+
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-weight: 500;
+      transition: opacity 0.2s;
+      padding: 0.5rem;
+      border-radius: 0.25rem;
+    }
+
+    nav a:hover, nav a.active {
+      background: rgba(255,255,255,0.2);
+    }
+
+    /* شريط التنقل للهواتف */
+    .mobile-nav {
+      display: none;
+      background: var(--primary);
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 0.5rem;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+    }
+
+    .mobile-nav-items {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .mobile-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: white;
+      text-decoration: none;
+      font-size: 0.8rem;
+      padding: 0.5rem;
+      border-radius: 0.5rem;
+      transition: background 0.2s;
+      flex: 1;
+      text-align: center;
+    }
+
+    .mobile-nav-item.active {
+      background: rgba(255,255,255,0.2);
+    }
+
+    .mobile-nav-item i {
+      font-size: 1.2rem;
+      margin-bottom: 0.3rem;
+    }
+
+    main {
+      padding: 1rem;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding-bottom: 80px; /* مساحة للشريط السفلي في الهواتف */
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--border);
+    }
+
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.8rem 1.5rem;
+      border-radius: 0.5rem;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.2s;
+      font-family: 'Tajawal', sans-serif;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    button:hover {
+      background: var(--primary);
+    }
+
+    button.secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    footer {
+      text-align: center;
+      padding: 1rem;
+      font-size: 0.9rem;
+      color: #777;
+      border-top: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 0.6rem;
+      text-align: center;
+    }
+
+    th {
+      background: var(--primary);
+      color: white;
+    }
+
+    tr:hover {
+      background-color: rgba(0,0,0,0.03);
+    }
+
+    select, input {
+      padding: 0.5rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-family: 'Tajawal', sans-serif;
+      width: 100%;
+    }
+
+    .stats-container {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border-radius: 0.5rem;
+      padding: 1rem;
+      text-align: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: var(--primary);
+      margin: 0.5rem 0;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text);
+      opacity: 0.8;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+    }
+
+    .modal-content {
+      background: var(--card);
+      padding: 1.5rem;
+      border-radius: 1rem;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .close-modal {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+    }
+
+    /* تصميم التقويم الجديد - التعديلات هنا */
+    .calendar-container-wrapper {
+      overflow-x: auto;
+      margin: 0 -1rem;
+      padding: 0 1rem;
+    }
+
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 1px;
+      margin-top: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      overflow: hidden;
+      background-color: var(--border);
+      min-width: 700px; /* الحد الأدنى لعرض التقويم */
+    }
+
+    .calendar-header {
+      text-align: center;
+      font-weight: bold;
+      padding: 0.8rem 0.5rem;
+      background: var(--primary);
+      color: white;
+      font-size: 0.9rem;
+      min-height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .calendar-day {
+      background: var(--card);
+      padding: 0.5rem;
+      min-height: 100px;
+      cursor: pointer;
+      transition: background 0.2s;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border: none;
+    }
+
+    .calendar-day:hover {
+      background: rgba(0,0,0,0.05);
+    }
+
+    .calendar-day.work-day {
+      background: rgba(16, 185, 129, 0.15);
+    }
+
+    .day-number {
+      font-weight: bold;
+      margin-bottom: 0.25rem;
+      font-size: 1rem;
+      text-align: center;
+      padding: 0.2rem;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 0.5rem;
+      color: #000000; /* اللون الأسود دائماً */
+    }
+
+    .work-day .day-number {
+      background: var(--accent);
+      color: white; /* في أيام العمل، النص يكون أبيض على خلفية ملونة */
+    }
+
+    .work-info {
+      font-size: 0.7rem;
+      color: #000000; /* اللون الأسود دائماً للمعلومات */
+      margin-bottom: 0.1rem;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .work-info.net {
+      font-weight: bold;
+      color: #000000; /* اللون الأسود دائماً للصافي */
+      margin-top: 0.2rem;
+    }
+
+    .empty-day {
+      background: var(--bg);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .deductions-list {
+      margin-top: 1rem;
+    }
+
+    .deduction-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .deduction-item:last-child {
+      border-bottom: none;
+    }
+
+    .locale-selector {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .locale-option {
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex: 1;
+      text-align: center;
+    }
+
+    .locale-option.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    .theme-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .theme-option {
+      padding: 0.8rem;
+      border: 2px solid var(--border);
+      border-radius: 0.5rem;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+
+    .theme-option.active {
+      border-color: var(--primary);
+    }
+
+    .theme-preview {
+      width: 100%;
+      height: 25px;
+      border-radius: 0.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .export-options {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .calendar-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .calendar-nav {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .calendar-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+    }
+
+    .month-calculation {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: var(--card);
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+    }
+
+    .calculation-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .calculation-row:last-child {
+      border-bottom: none;
+      font-weight: bold;
+      font-size: 1.1rem;
+      color: var(--primary);
+    }
+
+    .developer-info {
+      background: var(--card);
+      border-radius: 0.5rem;
+      padding: 1.5rem;
+      margin-top: 2rem;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .developer-info h3 {
+      margin-top: 0;
+      color: var(--primary);
+    }
+
+    .developer-links {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+
+    .developer-links a {
+      color: var(--primary);
+      font-size: 1.5rem;
+      transition: color 0.2s;
+    }
+
+    .developer-links a:hover {
+      color: var(--accent);
+    }
+
+    /* أنماط نافذة معلومات اليوم */
+    .day-info-content {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .info-row:last-child {
+      border-bottom: none;
+    }
+    
+    .info-label {
+      font-weight: bold;
+      color: var(--primary);
+    }
+    
+    .info-value {
+      color: var(--text);
+    }
+
+    /* رسائل تحفيزية */
+    .motivational-message {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      padding: 1.5rem;
+      border-radius: 1rem;
+      margin-bottom: 1.5rem;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .motivational-message h3 {
+      margin: 0 0 0.5rem 0;
+      font-size: 1.2rem;
+    }
+
+    .motivational-message p {
+      margin: 0;
+      font-size: 1rem;
+      opacity: 0.9;
+    }
+
+    /* الإشعارات */
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--accent);
+      color: white;
+      padding: 1rem 1.5rem;
+      border-radius: 0.5rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 1001;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      max-width: 350px;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    .notification.warning {
+      background: var(--warning);
+    }
+
+    .notification.danger {
+      background: var(--danger);
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .close-notification {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.2rem;
+      cursor: pointer;
+      margin-left: auto;
+    }
+
+    /* دليل الاستخدام التفاعلي */
+    .tutorial-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 2000;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem;
+    }
+
+    .tutorial-content {
+      background: var(--card);
+      padding: 2rem;
+      border-radius: 1rem;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+
+    .tutorial-content h3 {
+      color: var(--primary);
+      margin-bottom: 1rem;
+      font-size: 1.5rem;
+    }
+
+    .tutorial-content p {
+      margin-bottom: 1.5rem;
+      line-height: 1.6;
+    }
+
+    .tutorial-steps {
+      display: flex;
+      justify-content: center;
+      margin: 1.5rem 0;
+    }
+
+    .tutorial-step {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--border);
+      margin: 0 5px;
+      transition: background 0.3s;
+    }
+
+    .tutorial-step.active {
+      background: var(--primary);
+    }
+
+    .tutorial-buttons {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .tutorial-buttons button {
+      flex: 1;
+    }
+
+    /* إخفاء القائمة العلوية في الهواتف */
+    @media (max-width: 768px) {
+      header {
+        flex-direction: column;
+        gap: 1rem;
+      }
+      
+      .mobile-menu {
+        display: none; /* إخفاء زر القائمة */
+      }
+      
+      nav {
+        display: none; /* إخفاء القائمة العلوية في الهواتف */
+      }
+      
+      .mobile-nav {
+        display: block; /* إظهار القائمة السفلية فقط */
+      }
+      
+      .card {
+        padding: 1rem;
+      }
+      
+      .stats-container {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      .form-row {
+        flex-direction: column;
+        gap: 0;
+      }
+      
+      .theme-selector {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      /* تعديلات التقويم للهواتف - التعديلات هنا */
+      .calendar-container-wrapper {
+        overflow-x: auto;
+        margin: 0 -1rem;
+        padding: 0 1rem;
+      }
+
+      .calendar {
+        min-width: 650px; /* عرض أقل للهواتف */
+      }
+
+      .calendar-day {
+        min-height: 80px;
+        padding: 0.3rem;
+      }
+
+      .calendar-header {
+        font-size: 0.8rem;
+        padding: 0.5rem 0.3rem;
+        min-height: 40px;
+      }
+
+      .work-info {
+        font-size: 0.6rem;
+      }
+      
+      table {
+        font-size: 0.8rem;
+      }
+      
+      th, td {
+        padding: 0.4rem;
+      }
+      
+      .action-buttons, .export-options {
+        justify-content: center;
+      }
+      
+      button {
+        padding: 0.6rem 1rem;
+        font-size: 0.9rem;
+      }
+
+      .notification {
+        right: 10px;
+        left: 10px;
+        max-width: none;
+      }
+
+      .tutorial-content {
+        padding: 1.5rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .stats-container {
+        grid-template-columns: 1fr;
+      }
+      
+      .calendar-day {
+        min-height: 70px;
+      }
+      
+      .day-number {
+        font-size: 0.9rem;
+        width: 24px;
+        height: 24px;
+      }
+
+      .calendar {
+        min-width: 600px; /* عرض أقل للشاشات الصغيرة جداً */
+      }
+    }
+
+    /* تحسينات للأجهزة اللوحية */
+    @media (min-width: 769px) and (max-width: 1024px) {
+      .calendar-day {
+        min-height: 110px;
+      }
+    }
+
+    /* أنماط نظام الكابلاج والشوماج */
+    .company-type-selector {
+      margin-bottom: 1.5rem;
+      padding: 1rem;
+      background: var(--card);
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+    }
+
+    .company-type-selector label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    .cablage-settings {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: rgba(16, 185, 129, 0.1);
+      border-radius: 0.5rem;
+      border: 1px solid var(--accent);
+    }
+
+    .cablage-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .shomage-option {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      padding: 0.8rem;
+      background: rgba(245, 158, 11, 0.1);
+      border-radius: 0.5rem;
+      border: 1px solid var(--warning);
+    }
+
+    .shomage-option input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .cablage-badge {
+      background: var(--accent);
+      color: white;
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.25rem;
+      font-size: 0.7rem;
+      margin-left: 0.5rem;
+    }
+
+    .shomage-badge {
+      background: var(--warning);
+      color: white;
+      padding: 0.2rem 0.5rem;
+      border-radius: 0.25rem;
+      font-size: 0.7rem;
+      margin-left: 0.5rem;
+    }
+
+    .calculation-details {
+      background: rgba(0,0,0,0.03);
+      padding: 1rem;
+      border-radius: 0.5rem;
+      margin-top: 1rem;
+      border: 1px solid var(--border);
+    }
+
+    .calculation-details h4 {
+      margin-top: 0;
+      color: var(--primary);
+    }
+  </style>
+</head>
+
+<body data-theme="light" data-locale="ar">
+  <!-- دليل الاستخدام التفاعلي -->
+  <div id="tutorialModal" class="tutorial-modal">
+    <div class="tutorial-content">
+      <h3 id="tutorialTitle">مرحباً بك في تطبيق تتبع ساعات العمل</h3>
+      <p id="tutorialMessage">هذا الدليل سيساعدك على فهم كيفية استخدام التطبيق خطوة بخطوة</p>
+      
+      <div class="tutorial-steps">
+        <div class="tutorial-step active" id="step1"></div>
+        <div class="tutorial-step" id="step2"></div>
+        <div class="tutorial-step" id="step3"></div>
+        <div class="tutorial-step" id="step4"></div>
+      </div>
+      
+      <div class="tutorial-buttons">
+        <button class="secondary" id="prevBtn" style="display:none;"><i class="fas fa-arrow-right"></i> السابق</button>
+        <button id="nextBtn"><i class="fas fa-arrow-left"></i> التالي</button>
+        <button id="finishBtn" style="display:none;"><i class="fas fa-check"></i> إنهاء</button>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <button class="mobile-menu" onclick="toggleMenu()">
+      <i class="fas fa-bars"></i>
+    </button>
+    <h1><i class="fas fa-clock"></i> تتبع ساعات العمل</h1>
+    <nav id="main-nav">
+      <a href="#" onclick="showSection('home')" class="active"><i class="fas fa-home"></i> الرئيسية</a>
+      <a href="#" onclick="showSection('calendar')"><i class="fas fa-calendar-alt"></i> التقويم الشهري</a>
+      <a href="#" onclick="showSection('settings')"><i class="fas fa-cog"></i> الإعدادات</a>
+    </nav>
+  </header>
+
+  <!-- شريط التنقل للهواتف -->
+  <div class="mobile-nav">
+    <div class="mobile-nav-items">
+      <a href="#" onclick="showSection('home')" class="mobile-nav-item active">
+        <i class="fas fa-home"></i>
+        <span>الرئيسية</span>
+      </a>
+      <a href="#" onclick="showSection('calendar')" class="mobile-nav-item">
+        <i class="fas fa-calendar-alt"></i>
+        <span>التقويم</span>
+      </a>
+      <a href="#" onclick="showSection('settings')" class="mobile-nav-item">
+        <i class="fas fa-cog"></i>
+        <span>الإعدادات</span>
+      </a>
+    </div>
+  </div>
+
+  <main>
+    <!-- الصفحة الرئيسية -->
+    <section id="home" class="card">
+      <!-- رسالة تحفيزية -->
+      <div class="motivational-message" id="motivationalMessage">
+        <!-- سيتم تعبئة الرسالة ديناميكيًا -->
+      </div>
+      
+      <h2>مرحبًا بك 👋</h2>
+      <p>يمكنك تسجيل يوم عمل جديد بالضغط على الزر أدناه.</p>
+      
+      <button onclick="addWorkDay()"><i class="fas fa-plus"></i> إضغط هنا لإضافة يوم عمل جديد <br>(✅بوانتاج)</br></button>
+
+      <div class="stats-container">
+        <div class="stat-card">
+          <div class="stat-label">إجمالي ساعات الشهر</div>
+          <div class="stat-value" id="total-hours">0</div>
+          <div class="stat-label">ساعة</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">إجمالي الأرباح</div>
+          <div class="stat-value" id="total-earnings">0</div>
+          <div class="stat-label">درهم</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">أيام العمل</div>
+          <div class="stat-value" id="work-days">0</div>
+          <div class="stat-label">يوم</div>
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <button onclick="calculateMonthEnd()"><i class="fas fa-calculator"></i> حساب آخر الشهر</button>
+        <button onclick="exportToPDF()"><i class="fas fa-file-pdf"></i> تصدير PDF</button>
+      </div>
+
+      <h3 style="margin-top:2rem;">سجل العمل الشهري</h3>
+      <div style="overflow-x: auto;">
+        <table id="work-log">
+          <thead>
+            <tr>
+              <th>اليوم</th>
+              <th>التاريخ</th>
+              <th>وقت البدء</th>
+              <th>وقت الانتهاء</th>
+              <th>الاستراحة</th>
+              <th>المدة الصافية</th>
+              <th>الإجمالي</th>
+              <th>الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <!-- معلومات المطور - في الصفحة الرئيسية فقط -->
+      <div class="developer-info">
+        <h3>👤 عن المطور</h3>
+        <p><strong>الاسم:</strong> سعيد احنات (SAID AHNAT)</p>
+        <p><strong>الوصف:</strong> طالب في كلية عبد المالك السعدي في طنجة</p>
+        <p><strong>البريد الإلكتروني:</strong> ahnatsaid1@gmail.com</p>
+        
+        <div class="developer-links">
+          <a href="https://www.instagram.com/si_said_ahnat?igsh=MXJrcnMycXdvdW4wbw==" target="_blank" title="إنستغرام">
+            <i class="fab fa-instagram"></i>
+          </a>
+          <a href="https://www.facebook.com/share/1Bf9BgRnCj/" target="_blank" title="فيسبوك">
+            <i class="fab fa-facebook"></i>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- التقويم الشهري -->
+    <section id="calendar" class="card" style="display:none;">
+      <h2><i class="fas fa-calendar-alt"></i> التقويم الشهري</h2>
+      <p>اختر اليوم لإدخال أو تعديل بيانات العمل.</p>
+      
+      <div class="calendar-controls">
+        <div class="calendar-nav">
+          <button onclick="previousMonth()"><i class="fas fa-chevron-right"></i></button>
+          <div class="calendar-title" id="calendarTitle"></div>
+          <button onclick="nextMonth()"><i class="fas fa-chevron-left"></i></button>
+        </div>
+        <div class="export-options">
+          <button onclick="exportToPDF()"><i class="fas fa-file-pdf"></i> تصدير PDF</button>
+          <button onclick="calculateMonthEnd()"><i class="fas fa-calculator"></i> حساب آخر الشهر</button>
+        </div>
+      </div>
+      <p>يمكنك تمرير افقي لرؤية باقي الايام ⬅⬅⬅✅</p>
+      
+      <!-- التعديل هنا: إضافة غلاف للتقويم للتمرير الأفقي -->
+      <div class="calendar-container-wrapper">
+        <div id="calendar-container" class="calendar">
+          <!-- سيتم إنشاء التقويم ديناميكيًا -->
+        </div>
+      </div>
+    </section>
+
+    <!-- الإعدادات -->
+    <section id="settings" class="card" style="display:none;">
+      <h2><i class="fas fa-cog"></i> الإعدادات</h2>
+      
+      <!-- إضافة نظام اختيار نوع الشركة -->
+      <div class="company-type-selector">
+        <label>نوع الشركة:</label>
+        <select id="companyType" onchange="toggleCompanySettings()">
+          <option value="normal">نظام عادي</option>
+          <option value="cablage">نظام الكابلاج</option>
+        </select>
+      </div>
+      
+      <!-- إعدادات نظام الكابلاج -->
+      <div id="cablageSettings" class="cablage-settings hidden">
+        <h3><i class="fas fa-industry"></i> إعدادات نظام الكابلاج</h3>
+        <p>هذا النظام مخصص للشركات الصناعية التي تطبق نظام الساعات الإضافية والشوماج</p>
+        
+        <div class="cablage-options">
+          <div class="form-group">
+            <label>نسبة الساعات الإضافية %:</label>
+            <input type="number" id="overtimePercent" value="25" min="0" max="100" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>عدد ساعات العمل العادية في اليوم:</label>
+            <input type="number" id="normalWorkHours" value="8" min="1" max="24" step="0.5">
+          </div>
+        </div>
+        
+        <div class="shomage-option">
+          <input type="checkbox" id="enableShomage" checked>
+          <label for="enableShomage">تفعيل نظام الشوماج (التوقف المؤقت مع تعويض جزئي)</label>
+        </div>
+        
+        <div class="form-group">
+          <label>نسبة الشوماج %:</label>
+          <input type="number" id="shomagePercent" value="50" min="0" max="100" step="0.1">
+        </div>
+      </div>
+      
+      <h3>الإعدادات المالية</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>سعر الساعة (درهم):</label>
+          <input type="number" id="hourRate" value="15" min="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>مدة الاستراحة الافتراضية (دقائق):</label>
+          <input type="number" id="breakMinutes" value="60" min="0">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label>وقت البدء الافتراضي:</label>
+          <input type="time" id="startTime" value="09:00">
+        </div>
+        <div class="form-group">
+          <label>وقت الانتهاء الافتراضي:</label>
+          <input type="time" id="endTime" value="17:00">
+        </div>
+      </div>
+      
+      <h3>الخصومات والتحفيزات</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>نسبة الضمان الاجتماعي (CNSS) %:</label>
+          <input type="number" id="cnssPercent" value="4.5" min="0" max="100" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>نسبة التأمين الصحي (AMO) %:</label>
+          <input type="number" id="amoPercent" value="2.26" min="0" max="100" step="0.01">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label>السلفة الشهرية (درهم)💰 Avance:</label>
+          <input type="number" id="avanceAmount" value="0" min="0" step="0.01">
+        </div>
+        <div class="form-group">
+          <label>التحفيزات الشهرية (درهم)💸 Prim:</label>
+          <input type="number" id="bonusAmount" value="0" min="0" step="0.01">
+        </div>
+      </div>
+      
+      <div class="deductions-list" id="deductionsList">
+        <h4>خصومات إضافية</h4>
+        <!-- سيتم إضافة الخصومات ديناميكيًا -->
+      </div>
+      <button onclick="addDeduction()"><i class="fas fa-plus"></i> إضافة خصم</button>
+      
+      <h3>المظهر واللغة</h3>
+      <label>الثيم:</label>
+      <div class="theme-selector">
+        <div class="theme-option active" data-theme="light" onclick="changeTheme('light')">
+          <div class="theme-preview" style="background: linear-gradient(to right, #f9fafb, #ffffff, #2563eb);"></div>
+          Light
+        </div>
+        <div class="theme-option" data-theme="dark" onclick="changeTheme('dark')">
+          <div class="theme-preview" style="background: linear-gradient(to right, #0f172a, #1e293b, #3b82f6);"></div>
+          Dark
+        </div>
+        <div class="theme-option" data-theme="vivid" onclick="changeTheme('vivid')">
+          <div class="theme-preview" style="background: linear-gradient(to right, #fff7ed, #fef3c7, #f97316);"></div>
+          Vivid
+        </div>
+        <div class="theme-option" data-theme="calm" onclick="changeTheme('calm')">
+          <div class="theme-preview" style="background: linear-gradient(to right, #f0f9ff, #e0f2fe, #0369a1);"></div>
+          Calm
+        </div>
+        <div class="theme-option" data-theme="minty" onclick="changeTheme('minty')">
+          <div class="theme-preview" style="background: linear-gradient(to right, #f0fdfa, #ccfbf1, #0d9488);"></div>
+          Minty
+        </div>
+        <div class="theme-option" data-theme="pink" onclick="changeTheme('pink')">
+          <div class="theme-preview" style="background: linear-gradient(to right, #fdf2f8, #fce7f3, #db2777);"></div>
+          Pink
+        </div>
+      </div>
+      
+      <label>اللغة وعرض التواريخ:</label>
+      <div class="locale-selector">
+        <div class="locale-option active" data-locale="ar" onclick="changeLocale('ar')">
+          العربية (١،٢،٣)
+        </div>
+        <div class="locale-option" data-locale="fr" onclick="changeLocale('fr')">
+          Français (1,2,3)
+        </div>
+      </div>
+      
+      <div class="action-buttons" style="margin-top: 2rem;">
+        <button onclick="saveSettings()"><i class="fas fa-save"></i> حفظ الإعدادات</button>
+        <button class="secondary" onclick="resetSettings()"><i class="fas fa-undo"></i> إعادة التعيين</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- مودال إضافة/تعديل يوم عمل -->
+  <div id="workDayModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">إضافة يوم عمل</h3>
+        <button class="close-modal" onclick="closeModal()">×</button>
+      </div>
+      <form id="workDayForm">
+        <input type="hidden" id="editId">
+        <div class="form-group">
+          <label>التاريخ:</label>
+          <input type="date" id="workDate" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>وقت البدء:</label>
+            <input type="time" id="workStartTime" required>
+          </div>
+          <div class="form-group">
+            <label>وقت الانتهاء:</label>
+            <input type="time" id="workEndTime" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>مدة الاستراحة (دقائق):</label>
+          <input type="number" id="workBreakMinutes" min="0" required>
+        </div>
+        
+        <!-- خيارات نظام الكابلاج -->
+        <div id="cablageDayOptions" class="cablage-settings hidden">
+          <h4><i class="fas fa-industry"></i> إعدادات الكابلاج لهذا اليوم</h4>
+          
+          <div class="form-group">
+            <label>نسبة الساعات الإضافية %:</label>
+            <input type="number" id="dayOvertimePercent" min="0" max="100" step="0.1" value="25">
+          </div>
+          
+          <div class="shomage-option">
+            <input type="checkbox" id="dayShomageCheck">
+            <label for="dayShomageCheck">تطبيق الشوماج على هذا اليوم</label>
+          </div>
+          
+          <div class="form-group">
+            <label>نسبة الشوماج %:</label>
+            <input type="number" id="dayShomagePercent" min="0" max="100" step="0.1" value="50">
+          </div>
+        </div>
+        
+        <!-- تفاصيل الحساب -->
+        <div id="calculationDetails" class="calculation-details hidden">
+          <h4>تفاصيل الحساب</h4>
+          <div class="info-row">
+            <span class="info-label">المدة الصافية:</span>
+            <span class="info-value" id="calc-duration">0 ساعة</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">الساعات العادية:</span>
+            <span class="info-value" id="calc-base-hours">0 ساعة</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">الساعات الإضافية:</span>
+            <span class="info-value" id="calc-overtime-hours">0 ساعة</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">أجر الساعات العادية:</span>
+            <span class="info-value" id="calc-base-pay">0 درهم</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">أجر الساعات الإضافية:</span>
+            <span class="info-value" id="calc-overtime-pay">0 درهم</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">الشوماج:</span>
+            <span class="info-value" id="calc-shomage-pay">0 درهم</span>
+          </div>
+          <div class="info-row" style="font-weight: bold; border-top: 1px solid var(--border); padding-top: 0.5rem;">
+            <span class="info-label">المجموع الإجمالي:</span>
+            <span class="info-value" id="calc-total-pay">0 درهم</span>
+          </div>
+        </div>
+        
+        <div class="action-buttons">
+          <button type="submit"><i class="fas fa-save"></i> حفظ</button>
+          <button type="button" class="secondary" onclick="closeModal()">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- مودال عرض معلومات اليوم المسجل -->
+  <div id="dayInfoModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="dayInfoTitle">معلومات اليوم المسجل</h3>
+        <button class="close-modal" onclick="closeDayInfoModal()">×</button>
+      </div>
+      <div class="day-info-content">
+        <div class="info-row">
+          <span class="info-label">التاريخ:</span>
+          <span class="info-value" id="info-date"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">وقت البدء:</span>
+          <span class="info-value" id="info-start-time"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">وقت الانتهاء:</span>
+          <span class="info-value" id="info-end-time"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">مدة الاستراحة:</span>
+          <span class="info-value" id="info-break-minutes"></span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">المدة الصافية:</span>
+          <span class="info-value" id="info-duration"></span>
+        </div>
+        
+        <!-- معلومات الكابلاج والشوماج -->
+        <div class="info-row" id="info-overtime-row" style="display:none;">
+          <span class="info-label">الساعات الإضافية:</span>
+          <span class="info-value" id="info-overtime"></span>
+        </div>
+        <div class="info-row" id="info-overtime-percent-row" style="display:none;">
+          <span class="info-label">نسبة الساعات الإضافية:</span>
+          <span class="info-value" id="info-overtime-percent"></span>
+        </div>
+        <div class="info-row" id="info-shomage-row" style="display:none;">
+          <span class="info-label">الشوماج:</span>
+          <span class="info-value" id="info-shomage"></span>
+        </div>
+        
+        <div class="info-row">
+          <span class="info-label">الأجر الإجمالي:</span>
+          <span class="info-value" id="info-gross"></span>
+        </div>
+      </div>
+      <div class="action-buttons" style="margin-top: 1.5rem;">
+        <button onclick="editDayInfo()"><i class="fas fa-edit"></i> تعديل</button>
+        <button class="danger" onclick="deleteDayInfo()"><i class="fas fa-trash"></i> حذف</button>
+        <button class="secondary" onclick="closeDayInfoModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- مودال حساب آخر الشهر -->
+  <div id="monthCalculationModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>حساب آخر الشهر</h3>
+        <button class="close-modal" onclick="closeMonthCalculationModal()">×</button>
+      </div>
+      <div class="month-calculation">
+        <div class="calculation-row">
+          <span>إجمالي الساعات:</span>
+          <span id="calc-total-hours">0</span>
+        </div>
+        <div class="calculation-row">
+          <span>إجمالي الأرباح:</span>
+          <span id="calc-total-gross">0 درهم</span>
+        </div>
+        
+        <!-- معلومات الكابلاج والشوماج -->
+        <div class="calculation-row" id="calc-overtime-row" style="display:none;">
+          <span>الساعات الإضافية:</span>
+          <span id="calc-overtime-hours">0</span>
+        </div>
+        <div class="calculation-row" id="calc-shomage-row" style="display:none;">
+          <span>أيام الشوماج:</span>
+          <span id="calc-shomage-days">0</span>
+        </div>
+        
+        <div class="calculation-row">
+          <span>خصم CNSS (<span id="calc-cnss-percent">0</span>%):</span>
+          <span id="calc-cnss-deduction">0 درهم</span>
+        </div>
+        <div class="calculation-row">
+          <span>خصم AMO (<span id="calc-amo-percent">0</span>%):</span>
+          <span id="calc-amo-deduction">0 درهم</span>
+        </div>
+        <div class="calculation-row">
+          <span>التحفيزات Prim:</span>
+          <span id="calc-bonus">0 درهم</span>
+        </div>
+        <div class="calculation-row">
+          <span>السلفة Avance:</span>
+          <span id="calc-avance">0 درهم</span>
+        </div>
+        <div class="calculation-row">
+          <span>الصافي النهائي:</span>
+          <span id="calc-final-net">0 درهم</span>
+        </div>
+      </div>
+      <div class="action-buttons" style="margin-top: 1.5rem;">
+        <button onclick="closeMonthCalculationModal()">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    © 2025 جميع الحقوق محفوظة لدى سعيد احنات — تطبيق تتبع ساعات العمل
+  </footer>
+
+  <script>
+    // البيانات والمتغيرات العامة
+    let workLogs = JSON.parse(localStorage.getItem('workLogs')) || [];
+    let settings = JSON.parse(localStorage.getItem('workSettings')) || {
+      hourRate: 15,
+      startTime: "09:00",
+      endTime: "17:00",
+      breakMinutes: 60,
+      avanceAmount: 0,
+      bonusAmount: 0,
+      cnssPercent: 4.5,
+      amoPercent: 2.26,
+      otherDeductions: [],
+      theme: "light",
+      locale: "ar",
+      companyType: "normal", // نظام عادي أو كابلاج
+      overtimePercent: 25, // نسبة الساعات الإضافية
+      normalWorkHours: 8, // عدد ساعات العمل العادية
+      enableShomage: true, // تفعيل الشوماج
+      shomagePercent: 50 // نسبة الشوماج
+    };
+    let currentMonth = new Date().getMonth();
+    let currentYear = new Date().getFullYear();
+    let selectedDayId = null;
+    let endTimeNotificationShown = false;
+
+    // متغيرات دليل الاستخدام
+    let tutorialStep = 1;
+    let tutorialCompleted = localStorage.getItem('tutorialCompleted') === 'true';
+
+    // رسائل تحفيزية
+    const motivationalMessages = [
+      {
+        title: "💪 استمر في العمل الجاد",
+        message: "كل ساعة تعملها تقربك من أهدافك. استمر في التقدم!"
+      },
+      {
+        title: "🌟 النجاح يأتي بالاستمرارية",
+        message: "العمل المستمر هو سر النجاح. أنت على الطريق الصحيح!"
+      },
+      {
+        title: "📈 استثمر في نفسك",
+        message: "كل يوم تعمل فيه تستثمر في مستقبلك. فخور بك!"
+      },
+      {
+        title: "🔥 أنت تقوم بعمل رائع",
+        message: "إنتاجيتك ملهمة. استمر في هذا النمط الرائع!"
+      },
+      {
+        title: "🚀 أقرب إلى أهدافك",
+        message: "مع كل ساعة عمل، تتحقق أحلامك. استمر في التقدم!"
+      }
+    ];
+
+    // تهيئة التطبيق
+    document.addEventListener('DOMContentLoaded', function() {
+      loadSettings();
+      renderLogs();
+      updateStats();
+      generateCalendar();
+      updateMobileNav();
+      showMotivationalMessage();
+      startEndTimeChecker();
+      
+      // عرض دليل الاستخدام إذا لم يكن مكتملاً
+      if (!tutorialCompleted) {
+        setTimeout(() => {
+          showTutorial();
+        }, 1000);
+      }
+      
+      // إضافة مستمعين للأحداث لحساب الأجر تلقائياً
+      document.getElementById('workStartTime').addEventListener('change', calculatePay);
+      document.getElementById('workEndTime').addEventListener('change', calculatePay);
+      document.getElementById('workBreakMinutes').addEventListener('change', calculatePay);
+      document.getElementById('dayOvertimePercent').addEventListener('change', calculatePay);
+      document.getElementById('dayShomageCheck').addEventListener('change', calculatePay);
+      document.getElementById('dayShomagePercent').addEventListener('change', calculatePay);
+    });
+
+    // دليل الاستخدام التفاعلي
+    function showTutorial() {
+      document.getElementById('tutorialModal').style.display = 'flex';
+      updateTutorialStep();
+    }
+
+    function updateTutorialStep() {
+      const steps = document.querySelectorAll('.tutorial-step');
+      steps.forEach(step => step.classList.remove('active'));
+      document.getElementById(`step${tutorialStep}`).classList.add('active');
+      
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const finishBtn = document.getElementById('finishBtn');
+      
+      // إظهار/إخفاء الأزرار حسب الخطوة الحالية
+      if (tutorialStep === 1) {
+        prevBtn.style.display = 'none';
+        nextBtn.style.display = 'inline-flex';
+        finishBtn.style.display = 'none';
+      } else if (tutorialStep === 4) {
+        prevBtn.style.display = 'inline-flex';
+        nextBtn.style.display = 'none';
+        finishBtn.style.display = 'inline-flex';
+      } else {
+        prevBtn.style.display = 'inline-flex';
+        nextBtn.style.display = 'inline-flex';
+        finishBtn.style.display = 'none';
+      }
+      
+      // تحديث المحتوى حسب الخطوة الحالية
+      const title = document.getElementById('tutorialTitle');
+      const message = document.getElementById('tutorialMessage');
+      
+      switch(tutorialStep) {
+        case 1:
+          title.textContent = 'مرحباً بك في تطبيق تتبع ساعات العمل';
+          message.textContent = 'هذا الدليل سيساعدك على فهم كيفية استخدام التطبيق خطوة بخطوة. سنبدأ بتسجيل يوم العمل الأول.';
+          break;
+        case 2:
+          title.textContent = 'تسجيل يوم عمل';
+          message.textContent = 'انقر على زر "إضافة يوم عمل" لتسجيل يومك الأول. يمكنك استخدام الإعدادات الافتراضية أو تعديلها حسب احتياجك.';
+          break;
+        case 3:
+          title.textContent = 'التقويم والإحصائيات';
+          message.textContent = 'استخدم التقويم الشهري لمشاهدة جميع أيام العمل المسجلة. يمكنك أيضاً رؤية إحصائيات شهرية مفصلة.';
+          break;
+        case 4:
+          title.textContent = 'التصدير والإعدادات';
+          message.textContent = 'يمكنك تصدير تقرير PDF لحفظ سجلاتك، وتخصيص الإعدادات المالية والمظهر حسب تفضيلاتك.';
+          break;
+      }
+    }
+
+    function nextTutorialStep() {
+      if (tutorialStep < 4) {
+        tutorialStep++;
+        updateTutorialStep();
+      }
+    }
+
+    function prevTutorialStep() {
+      if (tutorialStep > 1) {
+        tutorialStep--;
+        updateTutorialStep();
+      }
+    }
+
+    function finishTutorial() {
+      document.getElementById('tutorialModal').style.display = 'none';
+      tutorialCompleted = true;
+      localStorage.setItem('tutorialCompleted', 'true');
+    }
+
+    // عرض رسالة تحفيزية
+    function showMotivationalMessage() {
+      const messageContainer = document.getElementById('motivationalMessage');
+      const randomIndex = Math.floor(Math.random() * motivationalMessages.length);
+      const message = motivationalMessages[randomIndex];
+      
+      messageContainer.innerHTML = `
+        <h3>${message.title}</h3>
+        <p>${message.message}</p>
+      `;
+    }
+
+    // التحقق من وقت الانتهاء
+    function startEndTimeChecker() {
+      setInterval(() => {
+        checkEndTime();
+      }, 60000); // التحقق كل دقيقة
+    }
+
+    function checkEndTime() {
+      const now = new Date();
+      const currentTime = now.getHours().toString().padStart(2, '0') + ':' + 
+                         now.getMinutes().toString().padStart(2, '0');
+      
+      if (currentTime === settings.endTime && !endTimeNotificationShown) {
+        showNotification('⏰ وقت الانتهاء', 'لقد انتهى وقت العمل الافتراضي. هل تود تسجيل يوم العمل؟', 'info');
+        endTimeNotificationShown = true;
+        
+        // إعادة تعيين العلم بعد ساعة
+        setTimeout(() => {
+          endTimeNotificationShown = false;
+        }, 60 * 60 * 1000);
+      }
+    }
+
+    // عرض الإشعارات
+    function showNotification(title, message, type = 'info') {
+      // إزالة أي إشعارات سابقة
+      const existingNotification = document.querySelector('.notification');
+      if (existingNotification) {
+        existingNotification.remove();
+      }
+      
+      const notification = document.createElement('div');
+      notification.className = `notification ${type}`;
+      notification.innerHTML = `
+        <i class="fas fa-${type === 'info' ? 'info-circle' : type === 'warning' ? 'exclamation-triangle' : 'exclamation-circle'}"></i>
+        <div>
+          <strong>${title}</strong>
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.9rem;">${message}</p>
+        </div>
+        <button class="close-notification" onclick="this.parentElement.remove()">
+          <i class="fas fa-times"></i>
+        </button>
+      `;
+      
+      document.body.appendChild(notification);
+      
+      // إزالة الإشعار تلقائياً بعد 5 ثوانٍ
+      setTimeout(() => {
+        if (notification.parentElement) {
+          notification.remove();
+        }
+      }, 5000);
+    }
+
+    // وظائف التنقل والقائمة
+    function showSection(id) {
+      document.querySelectorAll('main section').forEach(sec => sec.style.display = 'none');
+      document.getElementById(id).style.display = 'block';
+      
+      // تحديث القائمة النشطة
+      document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+      document.querySelector(`nav a[href="#"][onclick="showSection('${id}')"]`).classList.add('active');
+      
+      // تحديث شريط التنقل للهواتف
+      updateMobileNav(id);
+      
+      if (id === 'calendar') {
+        generateCalendar();
+      }
+      
+      // إغلاق القائمة على الهواتف
+      if (window.innerWidth <= 768) {
+        document.getElementById('main-nav').classList.remove('show');
+      }
+    }
+
+    function updateMobileNav(activeSection = 'home') {
+      document.querySelectorAll('.mobile-nav-item').forEach(item => {
+        item.classList.remove('active');
+      });
+      
+      const activeItem = document.querySelector(`.mobile-nav-item[href="#"][onclick="showSection('${activeSection}')"]`);
+      if (activeItem) {
+        activeItem.classList.add('active');
+      }
+    }
+
+    function toggleMenu() {
+      document.getElementById('main-nav').classList.toggle('show');
+    }
+
+    // وظائف إدارة سجلات العمل
+    function addWorkDay() {
+      const today = new Date().toISOString().split('T')[0];
+      
+      // التحقق من وجود سجل لهذا اليوم
+      const existingLog = workLogs.find(log => log.date === today);
+      if (existingLog) {
+        if (confirm("سجل هذا اليوم موجود مسبقًا — هل تود تعديله؟")) {
+          openEditModal(existingLog.id);
+        }
+        return;
+      }
+      
+      // استخدام الإعدادات الافتراضية
+      const startTime = settings.startTime;
+      const endTime = settings.endTime;
+      const breakMinutes = settings.breakMinutes;
+      
+      // حساب المدة الصافية
+      const duration = calculateDuration(startTime, endTime, breakMinutes);
+      
+      // حساب الأجر مع مراعاة نظام الكابلاج والشوماج
+      const gross = calculatePayWithDetails(duration).totalPay;
+      
+      // إنشاء السجل الجديد
+      const newLog = {
+        id: Date.now(),
+        date: today,
+        startTime,
+        endTime,
+        breakMinutes,
+        duration,
+        gross,
+        companyType: settings.companyType
+      };
+      
+      // إضافة بيانات الكابلاج إذا كان مفعل
+      if (settings.companyType === 'cablage') {
+        newLog.overtimePercent = settings.overtimePercent;
+        newLog.normalWorkHours = settings.normalWorkHours;
+        newLog.enableShomage = settings.enableShomage;
+        newLog.shomagePercent = settings.shomagePercent;
+      }
+      
+      workLogs.push(newLog);
+      saveLogs();
+      renderLogs();
+      updateStats();
+      generateCalendar();
+      showNotification('✅ تمت الإضافة', 'تم تسجيل يوم العمل بنجاح!', 'info');
+    }
+
+    function openEditModal(id) {
+      const log = workLogs.find(log => log.id === id);
+      if (!log) return;
+      
+      document.getElementById('modalTitle').textContent = 'تعديل يوم عمل';
+      document.getElementById('editId').value = log.id;
+      document.getElementById('workDate').value = log.date;
+      document.getElementById('workStartTime').value = log.startTime;
+      document.getElementById('workEndTime').value = log.endTime;
+      document.getElementById('workBreakMinutes').value = log.breakMinutes;
+      
+      // إظهار خيارات الكابلاج إذا كان مفعل
+      if (settings.companyType === 'cablage') {
+        document.getElementById('cablageDayOptions').classList.remove('hidden');
+        document.getElementById('dayOvertimePercent').value = log.overtimePercent || settings.overtimePercent;
+        document.getElementById('dayShomageCheck').checked = log.enableShomage !== false;
+        document.getElementById('dayShomagePercent').value = log.shomagePercent || settings.shomagePercent;
+      }
+      
+      // حساب الأجر وعرض التفاصيل
+      calculatePay();
+      
+      document.getElementById('workDayModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('workDayModal').style.display = 'none';
+      document.getElementById('workDayForm').reset();
+      
+      // إخفاء خيارات الكابلاج
+      document.getElementById('cablageDayOptions').classList.add('hidden');
+      document.getElementById('calculationDetails').classList.add('hidden');
+    }
+
+    // دالة حساب الأجر مع التفاصيل (الحل الجديد)
+    function calculatePayWithDetails(hoursWorked, hourlyRate = settings.hourRate, overtimePercent = settings.overtimePercent, normalWorkHours = settings.normalWorkHours, enableShomage = settings.enableShomage, shomagePercent = settings.shomagePercent) {
+      let baseHours = 0;
+      let overtimeHours = 0;
+      let basePay = 0;
+      let overtimePay = 0;
+      let shomagePay = 0;
+      let totalPay = 0;
+      
+      // تطبيق نظام الكابلاج إذا كان مفعل
+      if (settings.companyType === 'cablage') {
+        // إذا كان الشوماج مفعل
+        if (enableShomage) {
+          // في نظام الشوماج، يحصل العامل على نسبة مئوية من أجره حتى لو لم يعمل
+          baseHours = normalWorkHours;
+          basePay = baseHours * hourlyRate * (shomagePercent / 100);
+          totalPay = basePay;
+        } else {
+          // حساب الساعات العادية والإضافية
+          baseHours = Math.min(hoursWorked, normalWorkHours);
+          overtimeHours = Math.max(0, hoursWorked - normalWorkHours);
+          
+          // حساب الأجر: الساعات العادية + الساعات الإضافية بنسبة أعلى
+          basePay = baseHours * hourlyRate;
+          overtimePay = overtimeHours * hourlyRate * (1 + (overtimePercent / 100));
+          
+          totalPay = basePay + overtimePay;
+        }
+      } else {
+        // النظام العادي
+        baseHours = hoursWorked;
+        basePay = baseHours * hourlyRate;
+        totalPay = basePay;
+      }
+      
+      return {
+        baseHours,
+        overtimeHours,
+        basePay,
+        overtimePay,
+        shomagePay: enableShomage ? basePay : 0,
+        totalPay
+      };
+    }
+
+    // دالة حساب الأجر وعرض التفاصيل
+    function calculatePay() {
+      const startTime = document.getElementById('workStartTime').value;
+      const endTime = document.getElementById('workEndTime').value;
+      const breakMinutes = parseInt(document.getElementById('workBreakMinutes').value) || 0;
+      
+      if (!startTime || !endTime) return;
+      
+      // حساب المدة الصافية
+      const duration = calculateDuration(startTime, endTime, breakMinutes);
+      
+      // الحصول على إعدادات الكابلاج
+      const overtimePercent = parseFloat(document.getElementById('dayOvertimePercent')?.value) || settings.overtimePercent;
+      const enableShomage = document.getElementById('dayShomageCheck')?.checked || settings.enableShomage;
+      const shomagePercent = parseFloat(document.getElementById('dayShomagePercent')?.value) || settings.shomagePercent;
+      
+      // حساب الأجر مع التفاصيل
+      const result = calculatePayWithDetails(duration, settings.hourRate, overtimePercent, settings.normalWorkHours, enableShomage, shomagePercent);
+      
+      // عرض تفاصيل الحساب
+      document.getElementById('calculationDetails').classList.remove('hidden');
+      document.getElementById('calc-duration').textContent = duration.toFixed(2) + ' ساعة';
+      document.getElementById('calc-base-hours').textContent = result.baseHours.toFixed(2) + ' ساعة';
+      document.getElementById('calc-overtime-hours').textContent = result.overtimeHours.toFixed(2) + ' ساعة';
+      document.getElementById('calc-base-pay').textContent = result.basePay.toFixed(2) + ' درهم';
+      document.getElementById('calc-overtime-pay').textContent = result.overtimePay.toFixed(2) + ' درهم';
+      document.getElementById('calc-shomage-pay').textContent = result.shomagePay.toFixed(2) + ' درهم';
+      document.getElementById('calc-total-pay').textContent = result.totalPay.toFixed(2) + ' درهم';
+      
+      return result.totalPay;
+    }
+
+    function saveWorkDay(event) {
+      event.preventDefault();
+      
+      const id = document.getElementById('editId').value;
+      const date = document.getElementById('workDate').value;
+      const startTime = document.getElementById('workStartTime').value;
+      const endTime = document.getElementById('workEndTime').value;
+      const breakMinutes = parseInt(document.getElementById('workBreakMinutes').value);
+      
+      // حساب المدة الصافية
+      const duration = calculateDuration(startTime, endTime, breakMinutes);
+      
+      // حساب الأجر مع مراعاة نظام الكابلاج والشوماج
+      const overtimePercent = parseFloat(document.getElementById('dayOvertimePercent')?.value) || settings.overtimePercent;
+      const enableShomage = document.getElementById('dayShomageCheck')?.checked || settings.enableShomage;
+      const shomagePercent = parseFloat(document.getElementById('dayShomagePercent')?.value) || settings.shomagePercent;
+      
+      const gross = calculatePayWithDetails(duration, settings.hourRate, overtimePercent, settings.normalWorkHours, enableShomage, shomagePercent).totalPay;
+      
+      if (id) {
+        // تعديل سجل موجود
+        const index = workLogs.findIndex(log => log.id === parseInt(id));
+        if (index !== -1) {
+          workLogs[index] = {
+            ...workLogs[index],
+            date,
+            startTime,
+            endTime,
+            breakMinutes,
+            duration,
+            gross,
+            companyType: settings.companyType
+          };
+          
+          // إضافة بيانات الكابلاج إذا كان مفعل
+          if (settings.companyType === 'cablage') {
+            workLogs[index].overtimePercent = overtimePercent;
+            workLogs[index].normalWorkHours = settings.normalWorkHours;
+            workLogs[index].enableShomage = enableShomage;
+            workLogs[index].shomagePercent = shomagePercent;
+          }
+        }
+      } else {
+        // إضافة سجل جديد
+        const newLog = {
+          id: Date.now(),
+          date,
+          startTime,
+          endTime,
+          breakMinutes,
+          duration,
+          gross,
+          companyType: settings.companyType
+        };
+        
+        // إضافة بيانات الكابلاج إذا كان مفعل
+        if (settings.companyType === 'cablage') {
+          newLog.overtimePercent = overtimePercent;
+          newLog.normalWorkHours = settings.normalWorkHours;
+          newLog.enableShomage = enableShomage;
+          newLog.shomagePercent = shomagePercent;
+        }
+        
+        workLogs.push(newLog);
+      }
+      
+      saveLogs();
+      renderLogs();
+      updateStats();
+      generateCalendar();
+      closeModal();
+      showNotification('✅ تم الحفظ', 'تم حفظ بيانات يوم العمل بنجاح!', 'info');
+    }
+
+    function deleteWorkDay(id) {
+      if (confirm("هل أنت متأكد من حذف هذا السجل؟")) {
+        workLogs = workLogs.filter(log => log.id !== id);
+        saveLogs();
+        renderLogs();
+        updateStats();
+        generateCalendar();
+        closeDayInfoModal();
+        showNotification('🗑️ تم الحذف', 'تم حذف سجل يوم العمل بنجاح!', 'info');
+      }
+    }
+
+    function calculateDuration(startTime, endTime, breakMinutes) {
+      const start = new Date(`2000-01-01T${startTime}`);
+      const end = new Date(`2000-01-01T${endTime}`);
+      
+      // التعامل مع الحالات التي يتجاوز فيها وقت الانتهاء منتصف الليل
+      if (end < start) {
+        end.setDate(end.getDate() + 1);
+      }
+      
+      const diffMs = end - start;
+      const diffHours = diffMs / (1000 * 60 * 60);
+      const netHours = diffHours - (breakMinutes / 60);
+      
+      return Math.max(0, netHours);
+    }
+
+    function renderLogs() {
+      const tbody = document.querySelector("#work-log tbody");
+      tbody.innerHTML = "";
+      
+      // الحصول على سجلات الشهر الحالي فقط
+      const currentMonthLogs = workLogs.filter(log => {
+        const logDate = new Date(log.date);
+        return logDate.getMonth() === currentMonth && logDate.getFullYear() === currentYear;
+      });
+      
+      // ترتيب السجلات تصاعدياً حسب التاريخ (من اليوم 1 إلى 31)
+      const sortedLogs = [...currentMonthLogs].sort((a, b) => new Date(a.date) - new Date(b.date));
+      
+      sortedLogs.forEach(log => {
+        const tr = document.createElement("tr");
+        
+        // الحصول على اسم اليوم
+        const date = new Date(log.date);
+        const dayName = getDayName(date.getDay(), settings.locale);
+        
+        // إضافة علامات الكابلاج والشوماج إذا كانت موجودة
+        let additionalInfo = '';
+        if (log.companyType === 'cablage') {
+          additionalInfo += '<span class="cablage-badge">كابلاج</span>';
+          if (log.enableShomage) {
+            additionalInfo += '<span class="shomage-badge">شوماج</span>';
+          }
+        }
+        
+        tr.innerHTML = `
+          <td>${dayName} ${additionalInfo}</td>
+          <td>${formatDate(log.date)}</td>
+          <td>${log.startTime}</td>
+          <td>${log.endTime}</td>
+          <td>${log.breakMinutes} د</td>
+          <td>${log.duration.toFixed(2)} س</td>
+          <td>${log.gross.toFixed(2)} د.م</td>
+          <td>
+            <button onclick="openDayInfoModal(${log.id})" class="secondary" style="padding: 0.3rem 0.6rem; margin: 0.1rem;"><i class="fas fa-eye"></i></button>
+            <button onclick="openEditModal(${log.id})" class="secondary" style="padding: 0.3rem 0.6rem; margin: 0.1rem;"><i class="fas fa-edit"></i></button>
+            <button onclick="deleteWorkDay(${log.id})" class="danger" style="padding: 0.3rem 0.6rem; margin: 0.1rem;"><i class="fas fa-trash"></i></button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function formatDate(dateStr) {
+      const date = new Date(dateStr);
+      // إرجاع التاريخ باللغة الإنجليزية دائمًا
+      return date.toLocaleDateString('en-GB');
+    }
+
+    function updateStats() {
+      const currentMonthLogs = workLogs.filter(log => {
+        const logDate = new Date(log.date);
+        return logDate.getMonth() === currentMonth && logDate.getFullYear() === currentYear;
+      });
+      
+      const totalHours = currentMonthLogs.reduce((sum, log) => sum + log.duration, 0);
+      const totalEarnings = currentMonthLogs.reduce((sum, log) => sum + log.gross, 0);
+      const workDays = currentMonthLogs.length;
+      
+      document.getElementById('total-hours').textContent = totalHours.toFixed(1);
+      document.getElementById('total-earnings').textContent = totalEarnings.toFixed(2);
+      document.getElementById('work-days').textContent = workDays;
+    }
+
+    // وظائف التقويم - تم التعديل لحل مشكلة عدم ظهور السبت
+    function generateCalendar() {
+      const container = document.getElementById('calendar-container');
+      container.innerHTML = '';
+      
+      // تحديث عنوان الشهر
+      const monthNames = settings.locale === 'ar' 
+        ? ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+        : ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+      
+      document.getElementById('calendarTitle').textContent = `${monthNames[currentMonth]} ${currentYear}`;
+      
+      // رأس التقويم (أيام الأسبوع) - 7 أيام كاملة
+      const daysOfWeek = settings.locale === 'ar' 
+        ? ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+        : ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+      
+      daysOfWeek.forEach(day => {
+        const dayElement = document.createElement('div');
+        dayElement.className = 'calendar-header';
+        dayElement.textContent = day;
+        container.appendChild(dayElement);
+      });
+      
+      // الحصول على أول وآخر يوم من الشهر
+      const firstDay = new Date(currentYear, currentMonth, 1);
+      const lastDay = new Date(currentYear, currentMonth + 1, 0);
+      
+      // حساب عدد الأيام الفارغة قبل أول يوم من الشهر (الأحد = 0)
+      const startingDay = firstDay.getDay();
+      
+      // ملء الأيام الفارغة قبل أول يوم من الشهر
+      for (let i = 0; i < startingDay; i++) {
+        const emptyDay = document.createElement('div');
+        emptyDay.className = 'calendar-day empty-day';
+        container.appendChild(emptyDay);
+      }
+      
+      // إنشاء الأيام الفعلية للشهر
+      for (let day = 1; day <= lastDay.getDate(); day++) {
+        const dayElement = document.createElement('div');
+        dayElement.className = 'calendar-day';
+        
+        const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const workLog = workLogs.find(log => log.date === dateStr);
+        
+        if (workLog) {
+          dayElement.classList.add('work-day');
+          
+          // إضافة معلومات إضافية لنظام الكابلاج
+          let additionalInfo = '';
+          if (workLog.companyType === 'cablage') {
+            if (workLog.enableShomage) {
+              additionalInfo = `<div class="work-info" style="color: var(--warning);">شوماج ${workLog.shomagePercent}%</div>`;
+            } else {
+              additionalInfo = `<div class="work-info" style="color: var(--accent);">+${workLog.overtimePercent}%</div>`;
+            }
+          }
+          
+          dayElement.innerHTML = `
+            <div class="day-number">${day}</div>
+            <div class="work-info">${workLog.startTime} - ${workLog.endTime}</div>
+            <div class="work-info">استراحة: ${workLog.breakMinutes} د</div>
+            ${additionalInfo}
+            <div class="work-info net">${workLog.gross.toFixed(0)} د.م</div>
+          `;
+        } else {
+          dayElement.innerHTML = `<div class="day-number">${day}</div>`;
+        }
+        
+        dayElement.onclick = () => openDayModal(dateStr);
+        container.appendChild(dayElement);
+      }
+      
+      // ملء الأيام الفارغة بعد آخر يوم من الشهر لإنهاء الصف الأخير
+      const totalCells = startingDay + lastDay.getDate();
+      const remainingCells = 7 - (totalCells % 7);
+      
+      if (remainingCells < 7) {
+        for (let i = 0; i < remainingCells; i++) {
+          const emptyDay = document.createElement('div');
+          emptyDay.className = 'calendar-day empty-day';
+          container.appendChild(emptyDay);
+        }
+      }
+    }
+
+    function previousMonth() {
+      currentMonth--;
+      if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      generateCalendar();
+    }
+
+    function nextMonth() {
+      currentMonth++;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      }
+      generateCalendar();
+    }
+
+    function openDayModal(date) {
+      const workLog = workLogs.find(log => log.date === date);
+      
+      if (workLog) {
+        openDayInfoModal(workLog.id);
+      } else {
+        document.getElementById('modalTitle').textContent = 'إضافة يوم عمل';
+        document.getElementById('editId').value = '';
+        document.getElementById('workDate').value = date;
+        document.getElementById('workStartTime').value = settings.startTime;
+        document.getElementById('workEndTime').value = settings.endTime;
+        document.getElementById('workBreakMinutes').value = settings.breakMinutes;
+        
+        // إظهار خيارات الكابلاج إذا كان مفعل
+        if (settings.companyType === 'cablage') {
+          document.getElementById('cablageDayOptions').classList.remove('hidden');
+          document.getElementById('dayOvertimePercent').value = settings.overtimePercent;
+          document.getElementById('dayShomageCheck').checked = settings.enableShomage;
+          document.getElementById('dayShomagePercent').value = settings.shomagePercent;
+        }
+        
+        // حساب الأجر وعرض التفاصيل
+        calculatePay();
+        
+        document.getElementById('workDayModal').style.display = 'flex';
+      }
+    }
+
+    // وظائف نافذة معلومات اليوم المسجل
+    function openDayInfoModal(id) {
+      const log = workLogs.find(log => log.id === id);
+      if (!log) return;
+      
+      selectedDayId = id;
+      
+      // تحديث معلومات اليوم في النافذة
+      document.getElementById('info-date').textContent = formatDate(log.date);
+      document.getElementById('info-start-time').textContent = log.startTime;
+      document.getElementById('info-end-time').textContent = log.endTime;
+      document.getElementById('info-break-minutes').textContent = log.breakMinutes + ' دقيقة';
+      document.getElementById('info-duration').textContent = log.duration.toFixed(2) + ' ساعة';
+      document.getElementById('info-gross').textContent = log.gross.toFixed(2) + ' درهم';
+      
+      // إظهار معلومات الكابلاج والشوماج إذا كانت متوفرة
+      if (log.companyType === 'cablage') {
+        document.getElementById('info-overtime-row').style.display = 'flex';
+        document.getElementById('info-overtime-percent-row').style.display = 'flex';
+        document.getElementById('info-overtime').textContent = Math.max(0, log.duration - log.normalWorkHours).toFixed(2) + ' ساعة';
+        document.getElementById('info-overtime-percent').textContent = log.overtimePercent + '%';
+        
+        if (log.enableShomage) {
+          document.getElementById('info-shomage-row').style.display = 'flex';
+          document.getElementById('info-shomage').textContent = log.shomagePercent + '%';
+        } else {
+          document.getElementById('info-shomage-row').style.display = 'none';
+        }
+      } else {
+        document.getElementById('info-overtime-row').style.display = 'none';
+        document.getElementById('info-overtime-percent-row').style.display = 'none';
+        document.getElementById('info-shomage-row').style.display = 'none';
+      }
+      
+      document.getElementById('dayInfoModal').style.display = 'flex';
+    }
+
+    function closeDayInfoModal() {
+      document.getElementById('dayInfoModal').style.display = 'none';
+      selectedDayId = null;
+    }
+
+    function editDayInfo() {
+      if (selectedDayId) {
+        closeDayInfoModal();
+        openEditModal(selectedDayId);
+      }
+    }
+
+    function deleteDayInfo() {
+      if (selectedDayId) {
+        deleteWorkDay(selectedDayId);
+      }
+    }
+
+    // وظائف الإعدادات
+    function loadSettings() {
+      document.getElementById('hourRate').value = settings.hourRate;
+      document.getElementById('startTime').value = settings.startTime;
+      document.getElementById('endTime').value = settings.endTime;
+      document.getElementById('breakMinutes').value = settings.breakMinutes;
+      document.getElementById('avanceAmount').value = settings.avanceAmount;
+      document.getElementById('bonusAmount').value = settings.bonusAmount;
+      document.getElementById('cnssPercent').value = settings.cnssPercent;
+      document.getElementById('amoPercent').value = settings.amoPercent;
+      
+      // تحميل إعدادات نوع الشركة
+      document.getElementById('companyType').value = settings.companyType;
+      document.getElementById('overtimePercent').value = settings.overtimePercent;
+      document.getElementById('normalWorkHours').value = settings.normalWorkHours;
+      document.getElementById('enableShomage').checked = settings.enableShomage;
+      document.getElementById('shomagePercent').value = settings.shomagePercent;
+      
+      // تحديث واجهة إعدادات الشركة
+      toggleCompanySettings();
+      
+      // تحميل الثيم واللغة
+      changeTheme(settings.theme);
+      changeLocale(settings.locale);
+      
+      // تحميل الخصومات الإضافية
+      renderDeductions();
+    }
+
+    function saveSettings() {
+      settings.hourRate = parseFloat(document.getElementById('hourRate').value);
+      settings.startTime = document.getElementById('startTime').value;
+      settings.endTime = document.getElementById('endTime').value;
+      settings.breakMinutes = parseInt(document.getElementById('breakMinutes').value);
+      settings.avanceAmount = parseFloat(document.getElementById('avanceAmount').value);
+      settings.bonusAmount = parseFloat(document.getElementById('bonusAmount').value);
+      settings.cnssPercent = parseFloat(document.getElementById('cnssPercent').value);
+      settings.amoPercent = parseFloat(document.getElementById('amoPercent').value);
+      
+      // حفظ إعدادات نوع الشركة
+      settings.companyType = document.getElementById('companyType').value;
+      settings.overtimePercent = parseFloat(document.getElementById('overtimePercent').value);
+      settings.normalWorkHours = parseFloat(document.getElementById('normalWorkHours').value);
+      settings.enableShomage = document.getElementById('enableShomage').checked;
+      settings.shomagePercent = parseFloat(document.getElementById('shomagePercent').value);
+      
+      localStorage.setItem('workSettings', JSON.stringify(settings));
+      showNotification('✅ تم الحفظ', 'تم حفظ الإعدادات بنجاح!', 'info');
+    }
+
+    function resetSettings() {
+      if (confirm("هل أنت متأكد من إعادة تعيين جميع الإعدادات إلى القيم الافتراضية؟")) {
+        settings = {
+          hourRate: 15,
+          startTime: "09:00",
+          endTime: "17:00",
+          breakMinutes: 60,
+          avanceAmount: 0,
+          bonusAmount: 0,
+          cnssPercent: 4.5,
+          amoPercent: 2.26,
+          otherDeductions: [],
+          theme: "light",
+          locale: "ar",
+          companyType: "normal",
+          overtimePercent: 25,
+          normalWorkHours: 8,
+          enableShomage: true,
+          shomagePercent: 50
+        };
+        
+        localStorage.setItem('workSettings', JSON.stringify(settings));
+        loadSettings();
+        showNotification('🔄 تم التعيين', 'تم إعادة تعيين الإعدادات بنجاح!', 'info');
+      }
+    }
+
+    // وظائف إدارة إعدادات الشركة
+    function toggleCompanySettings() {
+      const companyType = document.getElementById('companyType').value;
+      const cablageSettings = document.getElementById('cablageSettings');
+      
+      if (companyType === 'cablage') {
+        cablageSettings.classList.remove('hidden');
+      } else {
+        cablageSettings.classList.add('hidden');
+      }
+    }
+
+    function addDeduction() {
+      const name = prompt("اسم الخصم:");
+      if (!name) return;
+      
+      const type = confirm("هل الخصم بنسبة مئوية؟ (نعم = نسبة، لا = قيمة ثابتة)") ? 'percent' : 'fixed';
+      const value = parseFloat(prompt(`قيمة الخصم ${type === 'percent' ? '(نسبة مئوية)' : '(درهم)'}:`));
+      
+      if (isNaN(value)) return;
+      
+      settings.otherDeductions.push({
+        id: Date.now(),
+        name,
+        type,
+        value
+      });
+      
+      saveSettings();
+      renderDeductions();
+    }
+
+    function removeDeduction(id) {
+      settings.otherDeductions = settings.otherDeductions.filter(ded => ded.id !== id);
+      saveSettings();
+      renderDeductions();
+    }
+
+    function renderDeductions() {
+      const container = document.getElementById('deductionsList');
+      container.innerHTML = '<h4>خصومات إضافية</h4>';
+      
+      if (settings.otherDeductions.length === 0) {
+        container.innerHTML += '<p>لا توجد خصومات إضافية</p>';
+        return;
+      }
+      
+      settings.otherDeductions.forEach(ded => {
+        const item = document.createElement('div');
+        item.className = 'deduction-item';
+        item.innerHTML = `
+          <span>${ded.name} (${ded.type === 'percent' ? `${ded.value}%` : `${ded.value} د.م`})</span>
+          <button onclick="removeDeduction(${ded.id})" class="danger" style="padding: 0.2rem 0.5rem;"><i class="fas fa-times"></i></button>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    // وظائف المظهر واللغة
+    function changeTheme(theme) {
+      document.body.setAttribute("data-theme", theme);
+      settings.theme = theme;
+      localStorage.setItem('workSettings', JSON.stringify(settings));
+      
+      // تحديث الواجهة
+      document.querySelectorAll('.theme-option').forEach(opt => {
+        opt.classList.remove('active');
+      });
+      document.querySelector(`.theme-option[data-theme="${theme}"]`).classList.add('active');
+    }
+
+    function changeLocale(locale) {
+      document.body.setAttribute("data-locale", locale);
+      settings.locale = locale;
+      localStorage.setItem('workSettings', JSON.stringify(settings));
+      
+      // تحديث الواجهة
+      document.querySelectorAll('.locale-option').forEach(opt => {
+        opt.classList.remove('active');
+      });
+      document.querySelector(`.locale-option[data-locale="${locale}"]`).classList.add('active');
+      
+      // إعادة عرض السجلات والتقويم
+      renderLogs();
+      generateCalendar();
+    }
+
+    function getDayName(dayIndex, locale) {
+      if (locale === 'ar') {
+        const days = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+        return days[dayIndex];
+      } else {
+        const days = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+        return days[dayIndex];
+      }
+    }
+
+    // وظائف التصدير PDF المحسن - تم التعديل لحل مشكلة التحميل في AppCreator
+    function exportToPDF() {
+      showNotification('⏳ جاري التصدير', 'جاري إنشاء ملف PDF...', 'info');
+      
+      // استخدام setTimeout لضمان عرض الإشعار قبل بدء عملية التصدير
+      setTimeout(() => {
+        try {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF('p', 'mm', 'a4');
+          
+          const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+          const currentMonthLogs = workLogs.filter(log => {
+            const logDate = new Date(log.date);
+            return logDate.getMonth() === currentMonth && logDate.getFullYear() === currentYear;
+          });
+          
+          // ترتيب السجلات تصاعدياً حسب التاريخ (من اليوم 1 إلى 31)
+          const sortedLogs = [...currentMonthLogs].sort((a, b) => new Date(a.date) - new Date(b.date));
+          
+          // العنوان الرئيسي
+          doc.setFontSize(20);
+          doc.setTextColor(15, 23, 42);
+          doc.text('Work Time Record', 105, 20, { align: 'center' });
+          
+          // الشهر والسنة
+          doc.setFontSize(16);
+          doc.setTextColor(100, 116, 139);
+          doc.text(`${monthNames[currentMonth]} ${currentYear}`, 105, 30, { align: 'center' });
+          
+          let yPosition = 50;
+          
+          // جدول أيام العمل
+          if (sortedLogs.length > 0) {
+            // رأس الجدول
+            doc.setFillColor(15, 23, 42);
+            doc.setTextColor(255, 255, 255);
+            doc.rect(20, yPosition, 170, 10, 'F');
+            doc.setFontSize(11);
+            doc.text('Date', 25, yPosition + 7);
+            doc.text('Start Time', 60, yPosition + 7);
+            doc.text('End Time', 90, yPosition + 7);
+            doc.text('Break (min)', 120, yPosition + 7);
+            doc.text('Duration (h)', 150, yPosition + 7);
+            doc.text('Gross (DH)', 180, yPosition + 7);
+            
+            yPosition += 12;
+            
+            // بيانات الجدول مرتبة حسب التاريخ
+            doc.setTextColor(15, 23, 42);
+            sortedLogs.forEach(log => {
+              if (yPosition > 250) {
+                doc.addPage();
+                yPosition = 20;
+              }
+              
+              doc.text(formatDate(log.date), 25, yPosition + 5);
+              doc.text(log.startTime, 60, yPosition + 5);
+              doc.text(log.endTime, 90, yPosition + 5);
+              doc.text(log.breakMinutes.toString(), 120, yPosition + 5);
+              doc.text(log.duration.toFixed(2), 150, yPosition + 5);
+              doc.text(log.gross.toFixed(2), 180, yPosition + 5);
+              
+              yPosition += 7;
+            });
+            
+            yPosition += 10;
+            
+            // الإجماليات
+            const totalHours = sortedLogs.reduce((sum, log) => sum + log.duration, 0);
+            const totalGross = sortedLogs.reduce((sum, log) => sum + log.gross, 0);
+            const workDays = sortedLogs.length;
+            
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'bold');
+            doc.text('Totals:', 25, yPosition);
+            doc.text(`Work Days: ${workDays}`, 25, yPosition + 7);
+            doc.text(`Total Hours: ${totalHours.toFixed(2)}h`, 25, yPosition + 14);
+            doc.text(`Total Gross: ${totalGross.toFixed(2)} DH`, 25, yPosition + 21);
+            
+            // الخصومات والتحفيزات - حساب إجمالي الشهر
+            const cnssDeduction = totalGross * (settings.cnssPercent / 100);
+            const amoDeduction = totalGross * (settings.amoPercent / 100);
+            const otherDeductions = settings.otherDeductions.reduce((sum, ded) => {
+              return sum + (ded.type === 'percent' ? totalGross * (ded.value / 100) : ded.value);
+            }, 0);
+            const totalDeductions = cnssDeduction + amoDeduction + otherDeductions;
+            const finalNet = totalGross - totalDeductions + settings.bonusAmount - settings.avanceAmount;
+            
+            doc.text('Deductions & Bonuses:', 110, yPosition);
+            doc.text(`CNSS (${settings.cnssPercent}%): ${cnssDeduction.toFixed(2)} DH`, 110, yPosition + 7);
+            doc.text(`AMO (${settings.amoPercent}%): ${amoDeduction.toFixed(2)} DH`, 110, yPosition + 14);
+            doc.text(`Bonus: ${settings.bonusAmount.toFixed(2)} DH`, 110, yPosition + 21);
+            doc.text(`Advance: ${settings.avanceAmount.toFixed(2)} DH`, 110, yPosition + 28);
+            
+            yPosition += 35;
+            
+            // NET FINAL
+            doc.setFillColor(14, 165, 164);
+            doc.setTextColor(255, 255, 255);
+            doc.rect(20, yPosition, 170, 12, 'F');
+            doc.setFontSize(14);
+            doc.text('NET FINAL:', 25, yPosition + 8);
+            doc.text(`${finalNet.toFixed(2)} DH`, 165, yPosition + 8, { align: 'right' });
+          } else {
+            doc.setFontSize(12);
+            doc.setTextColor(100, 116, 139);
+            doc.text('No work records for this month', 105, yPosition, { align: 'center' });
+          }
+          
+          // التذييل
+          const now = new Date();
+          doc.setFontSize(10);
+          doc.setTextColor(100, 116, 139);
+          doc.text(`Generated on: ${now.toLocaleDateString('en-GB')}`, 20, 280);
+          doc.text('Page 1/1', 190, 280, { align: 'right' });
+          
+          // حفظ الملف مع تحسين التوافق مع AppCreator24
+          const fileName = `Work_Record_${monthNames[currentMonth]}_${currentYear}.pdf`;
+          
+          // الحل الموصى به لـ AppCreator24: فتح PDF في المتصفح الخارجي
+          try {
+            // محاولة حفظ الملف مباشرة (للمتصفحات الحديثة)
+            doc.save(fileName);
+            
+            showNotification('✅ تم التصدير', 'تم إنشاء ملف PDF بنجاح! سيتم تحميله تلقائياً.', 'info');
+          } catch (error) {
+            console.error('خطأ في تصدير PDF:', error);
+            
+            // الحل البديل: إنشاء رابط تحميل
+            try {
+              const pdfBlob = doc.output('blob');
+              const url = URL.createObjectURL(pdfBlob);
+              
+              // إنشاء رابط تحميل
+              const downloadLink = document.createElement('a');
+              downloadLink.href = url;
+              downloadLink.download = fileName;
+              document.body.appendChild(downloadLink);
+              downloadLink.click();
+              document.body.removeChild(downloadLink);
+              
+              // تحرير الذاكرة
+              setTimeout(() => URL.revokeObjectURL(url), 100);
+              
+              showNotification('✅ تم التصدير', 'تم إنشاء ملف PDF بنجاح! سيتم تحميله تلقائياً.', 'info');
+            } catch (error2) {
+              console.error('خطأ في التصدير البديل:', error2);
+              showNotification('❌ خطأ في التصدير', 'حدث خطأ أثناء إنشاء ملف PDF. حاول مرة أخرى.', 'danger');
+            }
+          }
+        } catch (error) {
+          console.error('خطأ في تصدير PDF:', error);
+          showNotification('❌ خطأ في التصدير', 'حدث خطأ أثناء إنشاء ملف PDF. حاول مرة أخرى.', 'danger');
+        }
+      }, 500);
+    }
+
+    // وظائف حساب آخر الشهر
+    function calculateMonthEnd() {
+      const currentMonthLogs = workLogs.filter(log => {
+        const logDate = new Date(log.date);
+        return logDate.getMonth() === currentMonth && logDate.getFullYear() === currentYear;
+      });
+      
+      // حساب إجماليات الشهر
+      const totalHours = currentMonthLogs.reduce((sum, log) => sum + log.duration, 0);
+      const totalGross = currentMonthLogs.reduce((sum, log) => sum + log.gross, 0);
+      
+      // حساب الساعات الإضافية وأيام الشوماج
+      let overtimeHours = 0;
+      let shomageDays = 0;
+      
+      currentMonthLogs.forEach(log => {
+        if (log.companyType === 'cablage' && !log.enableShomage) {
+          overtimeHours += Math.max(0, log.duration - log.normalWorkHours);
+        }
+        
+        if (log.companyType === 'cablage' && log.enableShomage) {
+          shomageDays++;
+        }
+      });
+      
+      // حساب الخصومات على أساس إجمالي الشهر
+      const cnssDeduction = totalGross * (settings.cnssPercent / 100);
+      const amoDeduction = totalGross * (settings.amoPercent / 100);
+      const otherDeductions = settings.otherDeductions.reduce((sum, ded) => {
+        return sum + (ded.type === 'percent' ? totalGross * (ded.value / 100) : ded.value);
+      }, 0);
+      const totalDeductions = cnssDeduction + amoDeduction + otherDeductions;
+      const finalNet = totalGross - totalDeductions + settings.bonusAmount - settings.avanceAmount;
+      
+      // تحديث واجهة الحساب
+      document.getElementById('calc-total-hours').textContent = totalHours.toFixed(2);
+      document.getElementById('calc-total-gross').textContent = totalGross.toFixed(2) + " درهم";
+      
+      // إظهار معلومات الكابلاج إذا كانت موجودة
+      if (overtimeHours > 0) {
+        document.getElementById('calc-overtime-row').style.display = 'flex';
+        document.getElementById('calc-overtime-hours').textContent = overtimeHours.toFixed(2);
+      } else {
+        document.getElementById('calc-overtime-row').style.display = 'none';
+      }
+      
+      if (shomageDays > 0) {
+        document.getElementById('calc-shomage-row').style.display = 'flex';
+        document.getElementById('calc-shomage-days').textContent = shomageDays;
+      } else {
+        document.getElementById('calc-shomage-row').style.display = 'none';
+      }
+      
+      document.getElementById('calc-cnss-percent').textContent = settings.cnssPercent;
+      document.getElementById('calc-cnss-deduction').textContent = cnssDeduction.toFixed(2) + " درهم";
+      document.getElementById('calc-amo-percent').textContent = settings.amoPercent;
+      document.getElementById('calc-amo-deduction').textContent = amoDeduction.toFixed(2) + " درهم";
+      document.getElementById('calc-bonus').textContent = settings.bonusAmount.toFixed(2) + " درهم";
+      document.getElementById('calc-avance').textContent = settings.avanceAmount.toFixed(2) + " درهم";
+      document.getElementById('calc-final-net').textContent = finalNet.toFixed(2) + " درهم";
+      
+      // عرض المودال
+      document.getElementById('monthCalculationModal').style.display = 'flex';
+    }
+
+    function closeMonthCalculationModal() {
+      document.getElementById('monthCalculationModal').style.display = 'none';
+    }
+
+    // وظائف المساعدة
+    function saveLogs() {
+      localStorage.setItem('workLogs', JSON.stringify(workLogs));
+    }
+
+    // إعداد المستمعين للأحداث
+    document.getElementById('workDayForm').addEventListener('submit', saveWorkDay);
+    
+    // إعداد أحداث دليل الاستخدام
+    document.getElementById('nextBtn').addEventListener('click', nextTutorialStep);
+    document.getElementById('prevBtn').addEventListener('click', prevTutorialStep);
+    document.getElementById('finishBtn').addEventListener('click', finishTutorial);
+    
+    // إغلاق القائمة عند النقر خارجها (للجوال)
+    document.addEventListener('click', function(event) {
+      const nav = document.getElementById('main-nav');
+      const menuButton = document.querySelector('.mobile-menu');
+      
+      if (window.innerWidth <= 768 && nav.classList.contains('show') && 
+          !nav.contains(event.target) && !menuButton.contains(event.target)) {
+        nav.classList.remove('show');
+      }
+    });
+  </script>
+</body>
+</html>
